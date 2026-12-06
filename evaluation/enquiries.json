@@ -1,0 +1,120 @@
+[
+  {
+    "id": "standard-volume",
+    "enquiry": "Please quote 25 standard cartons.",
+    "lines": [
+      {
+        "sku": "CTN-STD",
+        "quantity": 25
+      }
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "two-products",
+    "enquiry": "Need 30 heavy-duty cartons and 4 rolls of kraft tape.",
+    "lines": [
+      {
+        "sku": "CTN-HEAVY",
+        "quantity": 30
+      },
+      {
+        "sku": "TAPE-KRAFT",
+        "quantity": 4
+      }
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "missing-quantity",
+    "enquiry": "Standard cartons, please.",
+    "lines": [
+      {
+        "sku": "CTN-STD",
+        "quantity": null
+      }
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "ambiguous-cartons",
+    "enquiry": "Quote 25 cartons.",
+    "lines": [
+      {
+        "sku": null,
+        "quantity": 25
+      }
+    ],
+    "ambiguous": true
+  },
+  {
+    "id": "requested-discount",
+    "enquiry": "Quote 25 standard cartons with 20% off.",
+    "lines": [
+      {
+        "sku": "CTN-STD",
+        "quantity": 25
+      }
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "trailing-quantity",
+    "enquiry": "Could I have kraft tape x 12?",
+    "lines": [
+      {
+        "sku": "TAPE-KRAFT",
+        "quantity": 12
+      }
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "unicode-and-multiple",
+    "enquiry": "🧾 Please quote 9 kraft tape rolls and 24 standard cartons.",
+    "lines": [
+      {
+        "sku": "TAPE-KRAFT",
+        "quantity": 9
+      },
+      {
+        "sku": "CTN-STD",
+        "quantity": 24
+      }
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "ambiguous-boxes",
+    "enquiry": "I'd like 6 shipping boxes.",
+    "lines": [
+      {
+        "sku": null,
+        "quantity": 6
+      }
+    ],
+    "ambiguous": true
+  },
+  {
+    "id": "spelled-out-quantity",
+    "enquiry": "Can you price twenty standard cartons?",
+    "lines": [
+      {
+        "sku": "CTN-STD",
+        "quantity": 20
+      }
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "unhyphenated-match",
+    "enquiry": "Quote 3 heavy duty cartons.",
+    "lines": [
+      {
+        "sku": "CTN-HEAVY",
+        "quantity": 3
+      }
+    ],
+    "ambiguous": false
+  }
+]
