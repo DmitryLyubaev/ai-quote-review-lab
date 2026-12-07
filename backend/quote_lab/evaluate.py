@@ -1,45 +1,88 @@
 import json
+from dataclasses import dataclass
 from itertools import zip_longest
 from pathlib import Path
+from typing import TypedDict
 
 from .extractor import extract_enquiry
+from .models import Extraction
 from .pricing import PACKAGING_CATALOGUE
 
 FIXTURES = Path(__file__).resolve().parents[2] / "evaluation" / "enquiries.json"
 
 
-def evaluate() -> str:
-    cases = json.loads(FIXTURES.read_text(encoding="utf-8"))
-    rows: list[str] = []
-    sku_correct = quantity_correct = field_count = flagged = ambiguous_count = false_flags = 0
+class ExpectedLine(TypedDict):
+    sku: str | None
+    quantity: int | None
 
-    for case in cases:
-        actual = extract_enquiry(case["enquiry"], PACKAGING_CATALOGUE)
-        pairs = list(zip_longest(case["lines"], actual.lines))
-        sku_matches = sum(
+
+class EnquiryCase(TypedDict):
+    id: str
+    enquiry: str
+    lines: list[ExpectedLine]
+    ambiguous: bool
+
+
+@dataclass(frozen=True)
+class CaseScore:
+    case_id: str
+    fields: int
+    products_correct: int
+    quantities_correct: int
+    expected_ambiguity: bool
+    flagged: bool
+
+    def row(self) -> str:
+        return (
+            f"| {self.case_id} | {self.products_correct}/{self.fields} | "
+            f"{self.quantities_correct}/{self.fields} | "
+            f"{'Yes' if self.expected_ambiguity else 'No'} | {'Yes' if self.flagged else 'No'} |"
+        )
+
+
+def load_cases() -> list[EnquiryCase]:
+    return json.loads(FIXTURES.read_text(encoding="utf-8"))
+
+
+def score_case(case: EnquiryCase, extraction: Extraction | None) -> CaseScore:
+    lines = extraction.lines if extraction else []
+    pairs = list(zip_longest(case["lines"], lines))
+    return CaseScore(
+        case_id=case["id"],
+        fields=len(pairs),
+        products_correct=sum(
             expected is not None and line is not None and expected["sku"] == line.sku
             for expected, line in pairs
-        )
-        quantity_matches = sum(
+        ),
+        quantities_correct=sum(
             expected is not None and line is not None and expected["quantity"] == line.quantity
             for expected, line in pairs
-        )
-        actual_flag = any(
-            question.code == "ambiguous_product"
-            for line in actual.lines
-            for question in line.questions
-        )
-        expected_flag = case["ambiguous"]
-        flagged += actual_flag and expected_flag
-        ambiguous_count += expected_flag
-        false_flags += actual_flag and not expected_flag
-        sku_correct += sku_matches
-        quantity_correct += quantity_matches
-        field_count += len(pairs)
-        rows.append(
-            f"| {case['id']} | {sku_matches}/{len(pairs)} | {quantity_matches}/{len(pairs)} | "
-            f"{'Yes' if expected_flag else 'No'} | {'Yes' if actual_flag else 'No'} |"
-        )
+        ),
+        expected_ambiguity=case["ambiguous"],
+        flagged=any(
+            question.code == "ambiguous_product" for line in lines for question in line.questions
+        ),
+    )
+
+
+def metric_rows(scores: list[CaseScore]) -> list[str]:
+    field_count = sum(score.fields for score in scores)
+    sku_correct = sum(score.products_correct for score in scores)
+    quantity_correct = sum(score.quantities_correct for score in scores)
+    ambiguous_count = sum(score.expected_ambiguity for score in scores)
+    flagged = sum(score.flagged and score.expected_ambiguity for score in scores)
+    false_flags = sum(score.flagged and not score.expected_ambiguity for score in scores)
+    return [
+        f"| Product fields correct | {sku_correct}/{field_count} |",
+        f"| Quantity fields correct | {quantity_correct}/{field_count} |",
+        f"| Ambiguous enquiries flagged | {flagged}/{ambiguous_count} |",
+        f"| False ambiguity flags on clear enquiries | {false_flags}/{len(scores) - ambiguous_count} |",
+    ]
+
+
+def evaluate() -> str:
+    cases = load_cases()
+    scores = [score_case(case, extract_enquiry(case["enquiry"], PACKAGING_CATALOGUE)) for case in cases]
 
     return "\n".join([
         "# Synthetic enquiry evaluation", "",
@@ -47,13 +90,10 @@ def evaluate() -> str:
         "Field accuracy counts exact matches, including a correct empty field on unresolved lines.",
         "",
         "| Metric | Result |", "| --- | --- |",
-        f"| Product fields correct | {sku_correct}/{field_count} |",
-        f"| Quantity fields correct | {quantity_correct}/{field_count} |",
-        f"| Ambiguous enquiries flagged | {flagged}/{ambiguous_count} |",
-        f"| False ambiguity flags on clear enquiries | {false_flags}/{len(cases) - ambiguous_count} |",
+        *metric_rows(scores),
         "",
         "| Enquiry | Product fields | Quantity fields | Expected ambiguity | Flagged |",
-        "| --- | --- | --- | --- | --- |", *rows,
+        "| --- | --- | --- | --- | --- |", *(score.row() for score in scores),
         "",
         "The fixture extractor handles written digits. In the spelled-out quantity case "
         "it asks for the quantity, so that field scores as a miss.", "",

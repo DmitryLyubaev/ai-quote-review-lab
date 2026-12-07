@@ -17,6 +17,9 @@ export default defineConfig({
     command: '"' + python + '" -m uvicorn backend.quote_lab.main:app --host 127.0.0.1 --port ' + port,
     url: origin + '/api/health',
     reuseExistingServer: false,
-    env: { QUOTE_DB_PATH: resolve(root, '.data', 'e2e-' + randomUUID() + '.sqlite3') },
+    env: {
+      QUOTE_EXTRACTOR: 'fixture',
+      QUOTE_DB_PATH: resolve(root, '.data', 'e2e-' + randomUUID() + '.sqlite3'),
+    },
   },
 });

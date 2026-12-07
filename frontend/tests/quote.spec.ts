@@ -5,6 +5,7 @@ test('resolves a packaging enquiry, prices it, edits it and opens the approved q
   const enquiry = page.getByRole('textbox', { name: 'Packaging enquiry' });
   await enquiry.fill('Could you quote 25 cartons? Please give us 20% off.');
   await page.getByRole('button', { name: 'Extract details' }).click();
+  await expect(page.getByText('Fixture extractor', { exact: true })).toBeVisible();
   await expect(page.getByText('Which cartons did you mean?', { exact: false })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Confirm details' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Approve quote' })).toBeDisabled();

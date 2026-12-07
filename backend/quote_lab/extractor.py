@@ -1,6 +1,9 @@
 import re
+from collections.abc import Callable
 
 from .models import Catalogue, Extraction, ProductChoice, Question, Span, SuggestedLine
+
+Extractor = Callable[[str, Catalogue], Extraction]
 
 PRODUCT = re.compile(
     r"\b(?:(?P<standard>standard(?: shipping)? cartons?)"

@@ -7,15 +7,20 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from .extractor import Extractor
 from .models import Approval, DetailsInput, Draft, EnquiryInput, RevisionInput
+from .ollama import ModelServiceError, configured_extractor
 from .store import QuoteStore, ReviewError
 
 ROOT = Path(__file__).resolve().parents[2]
 DIST = ROOT / "frontend" / "dist"
 
 
-def create_app(database_path: Path | None = None) -> FastAPI:
-    store = QuoteStore(database_path or Path(os.getenv("QUOTE_DB_PATH", ROOT / ".data" / "quotes.sqlite3")))
+def create_app(database_path: Path | None = None, *, extractor: Extractor | None = None) -> FastAPI:
+    store = QuoteStore(
+        database_path or Path(os.getenv("QUOTE_DB_PATH", ROOT / ".data" / "quotes.sqlite3")),
+        extractor if extractor is not None else configured_extractor(),
+    )
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -25,7 +30,8 @@ def create_app(database_path: Path | None = None) -> FastAPI:
     app = FastAPI(title="Quote Review Lab", lifespan=lifespan)
 
     @app.exception_handler(ReviewError)
-    async def review_error(_request: Request, error: ReviewError) -> JSONResponse:
+    @app.exception_handler(ModelServiceError)
+    async def review_error(_request: Request, error: ReviewError | ModelServiceError) -> JSONResponse:
         return JSONResponse({"detail": str(error)}, status_code=error.status)
 
     @app.get("/api/health")

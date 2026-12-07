@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Literal
 from uuid import uuid4
 
-from .extractor import extract_enquiry
+from .extractor import Extractor, extract_enquiry
 from .models import Approval, Catalogue, DetailsInput, Draft, Extraction, Quote
 from .pricing import PACKAGING_CATALOGUE, calculate_quote
 
@@ -18,8 +18,9 @@ class ReviewError(Exception):
 
 
 class QuoteStore:
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, extractor: Extractor = extract_enquiry) -> None:
         self.path = path
+        self.extractor = extractor
 
     @contextmanager
     def connection(self, *, write: bool = False) -> Iterator[sqlite3.Connection]:
@@ -59,18 +60,18 @@ class QuoteStore:
             )
 
     def create_draft(self, enquiry: str) -> Draft:
-        with self.connection(write=True) as connection:
+        with self.connection() as connection:
             catalogue = read_catalogue(connection, PACKAGING_CATALOGUE.version)
-            extraction = extract_enquiry(enquiry, catalogue)
-            draft = Draft(
-                id=str(uuid4()), enquiry=enquiry, extraction=extraction,
-                revision=0, catalogue_version=catalogue.version,
-            )
+        draft = Draft(
+            id=str(uuid4()), enquiry=enquiry, extraction=self.extractor(enquiry, catalogue),
+            revision=0, catalogue_version=catalogue.version,
+        )
+        with self.connection(write=True) as connection:
             connection.execute(
                 "INSERT INTO drafts (id, enquiry, extraction, catalogue_version) VALUES (?, ?, ?, ?)",
                 (draft.id, draft.enquiry, draft.extraction.model_dump_json(), draft.catalogue_version),
             )
-            return draft
+        return draft
 
     def price_draft(self, draft_id: str, details: DetailsInput) -> Draft:
         with self.connection(write=True) as connection:

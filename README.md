@@ -37,7 +37,7 @@ Catalogue `packaging-v1` gives a 10% discount on carton lines of at least 25 uni
 | Ambiguous enquiries flagged | 2/2 |
 | False ambiguity flags on clear enquiries | 0/8 |
 
-The [evaluation report](docs/evaluation.md) lists all 10 hand-labelled synthetic cases and the spelled-out quantity miss. The application and checks use the deterministic fixture extractor.
+The [fixture evaluation report](docs/evaluation.md) lists all 10 hand-labelled synthetic cases and the spelled-out quantity miss. The application uses the deterministic fixture extractor by default. CI uses the fixture for the browser flow and scripted HTTP responses for the Ollama tests.
 
 ```sh
 python -m pytest -q
@@ -48,3 +48,25 @@ npm --prefix frontend run test:e2e
 ```
 
 GitHub Actions runs these checks on Ubuntu and verifies the generated evaluation table. Playwright serves the built app through a local FastAPI process and uses a fresh SQLite file. Set `QUOTE_PYTHON` when Playwright needs a specific Python executable.
+
+## Optional local Ollama extractor
+
+Once Ollama and a local model are available, start Ollama on `127.0.0.1:11434` with its cloud features disabled. In the shell running the quote lab, choose that installed model tag and start the app.
+
+```powershell
+$env:QUOTE_EXTRACTOR = 'ollama'
+$env:QUOTE_OLLAMA_MODEL = '<installed-model-tag>'
+python -m uvicorn backend.quote_lab.main:app --host 127.0.0.1 --port 8000
+```
+
+The review screen identifies the extractor. Ollama receives the enquiry and catalogue SKU names. The app validates its JSON and confirms evidence against the original text and the fixture matcher's item locations. Unverified fields require clarification. The pricing service still calculates the quote from the versioned catalogue.
+
+Set `QUOTE_EXTRACTOR` to `fixture` and restart the app to return to the default.
+
+For a real benchmark, run the same labelled enquiries locally and save a separate report.
+
+```powershell
+python -m backend.quote_lab.evaluate_ollama --model '<installed-model-tag>' --output ollama-evaluation.md
+```
+
+The report records the model tag and digest, prompt version, accuracy, failed enquiries, and latency. Real-model results are pending a local runtime and model. See the [Ollama local configuration guide](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features).

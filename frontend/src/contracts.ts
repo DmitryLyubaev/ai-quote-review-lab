@@ -43,7 +43,12 @@ export interface Quote {
 export interface Draft {
   id: string;
   enquiry: string;
-  extraction: { lines: SuggestedLine[]; discount_mentions: Span[] };
+  extraction: {
+    lines: SuggestedLine[];
+    discount_mentions: Span[];
+    source: 'fixture' | 'ollama';
+    model: string | null;
+  };
   revision: number;
   catalogue_version: string;
   quote: Quote | null;

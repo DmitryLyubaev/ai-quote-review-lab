@@ -12,6 +12,8 @@ jobs:
   offline:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      QUOTE_EXTRACTOR: fixture
     steps:
       - uses: actions/checkout@v6
         with:

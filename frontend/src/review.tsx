@@ -155,7 +155,12 @@ export function ReviewPage() {
           </form>
           {draft && (
             <div className="evidence-panel">
-              <h3>Source evidence</h3>
+              <div className="section-heading">
+                <h3>Source evidence</h3>
+                <span className="status">
+                  {draft.extraction.source === 'ollama' ? 'Ollama · ' + draft.extraction.model : 'Fixture extractor'}
+                </span>
+              </div>
               <Evidence enquiry={draft.enquiry} spans={[
                 ...draft.extraction.lines.flatMap((line) => line.evidence), ...draft.extraction.discount_mentions,
               ]} />

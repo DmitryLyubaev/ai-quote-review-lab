@@ -63,6 +63,8 @@ class SuggestedLine(BaseModel):
 class Extraction(BaseModel):
     lines: list[SuggestedLine]
     discount_mentions: list[Span]
+    source: Literal["fixture", "ollama"] = "fixture"
+    model: str | None = None
 
 
 class Product(ProductChoice):
